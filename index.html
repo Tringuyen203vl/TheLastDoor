@@ -1,0 +1,315 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Toa Cuối</title>
+<meta name="claude:search" content="Toa Cuối is a Vietnamese first-person 3D horror game on a night train. You look at whoever stands at the door, zoom and use night vision to tell people from ghosts, then open or lock, and hold your breath when something crawls into the car.">
+<style>
+:root{box-sizing:border-box;color-scheme:dark;--bg:#000;--fg:#d8d0c0;--red:#a31216;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;user-select:none;-webkit-user-select:none}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{height:100%;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;display:flex;flex-direction:column}
+#w{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none}
+canvas{display:block}
+#g,#hud,#msg,#bar{position:absolute;pointer-events:none}
+#g{inset:0;box-shadow:inset 0 0 120px 40px #000}
+#hud{top:10px;left:12px;right:12px;display:flex;justify-content:space-between;font-weight:600}
+#ph{position:absolute;left:8px;bottom:14px;width:210px;padding:10px;border:3px solid #3a3d42;border-radius:22px;background:#07090c;display:grid;grid-template-columns:1fr 1fr;gap:4px}#ph[hidden]{display:none}#scr{grid-column:1/3;min-height:90px;max-height:160px;overflow:auto;font-size:13px;padding:6px;background:#10242c}
+#msg{bottom:16px;width:100%;text-align:center;font-size:20px;padding:0 16px;text-shadow:0 0 6px #000}
+#bar{bottom:0;left:0;height:7px;background:var(--red)}
+#o{position:absolute;inset:0;overflow:auto;background:#000c;padding:20px;display:flex;flex-direction:column;gap:12px;justify-content:safe center;align-items:center;line-height:1.5}
+#o p{max-width:520px}
+h1{font-size:48px;color:var(--red)}
+#y{grid-column:span 2}#b{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px}
+button{font:600 14px system-ui,sans-serif;padding:14px 4px;background:#17130f;color:var(--fg);border:1px solid #554a3c;touch-action:manipulation}
+#tip{position:absolute;right:8px;top:36px;max-width:240px;background:#000c;border:1px solid #554a3c;padding:8px;font-size:12px;line-height:1.6;pointer-events:none}
+button:active{background:var(--red)}
+select{background:#17130f;color:#d8d0c0;border:1px solid #554a3c;padding:6px;max-width:100%}
+#h{touch-action:none;-webkit-touch-callout:none}#h.on{background:#1d5f8a;border-color:#8fd0ff}
+#br{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px 45px #06243a;opacity:0;transition:opacity .15s}#br.on{opacity:.95}
+</style></head><body>
+<div id="w"><div id="g"></div><div id="br"></div><div id="hud"></div><div id="msg"></div><div id="bar"></div><div id="ph" hidden><div id="scr">Điện thoại trực đêm</div><button data-a="0">Q Loa hỏi</button><button data-a="1">W Đo nhiệt</button><button data-a="2">E Chụp ảnh</button><button data-a="3">R Sổ tay</button></div><div id="tip" hidden><b>Người thật:</b> chớp mắt, thở ra hơi trắng, gõ 3 tiếng.<br><b>Giả người:</b> không chớp, không thở, có khi gõ 2 hoặc 4, bật 4 thấy mắt trắng.<br><b>Ma:</b> không chân, cổ dài ra, không mặt, chỉ có đầu, cao bất thường, tay dài ra, ôm đầu, đồ dính máu, da xanh đứng trên vũng nước. Khẩu trang: chờ vài giây.</div>
+<div id="o"><h1>TOA CUỐI</h1><p id="m">Cửa thang máy mở sẵn. Nhìn kỹ ai đang đi tới: người thật thì để vào (hoặc bấm 6), ma thì bấm 1 đóng cửa. Hết giờ mà cửa còn mở thì nó tự bước vào, gặp ma vẫn còn một chút thời gian để đóng. Có con giả người: nó không chớp mắt, không phả hơi trắng, hay gõ 2 hoặc 4 tiếng (người gõ 3), và mắt trắng dã dưới đèn đêm. Kéo màn hình để nhìn quanh. Khi nó bò vào toa, giữ Nín thở lúc nó ở sát bạn, nó đi xa thì thả ra để thở.</p>
+<p id="wn">Bấm phím số ghi trên nút. Có hù dọa và ánh sáng chớp.</p><label><span>🌐</span> <select id="lg"><option value="0">Tiếng Việt</option><option value="1">English</option><option value="2">中文</option><option value="3">日本語</option><option value="4">한국어</option></select></label><label><span id="ld">Mức độ</span> <select id="d"><option value="0">Dễ: 8 ga, 6 giây, bỏ 4 người là thua</option><option value="1" selected>Thường: 10 ga, 4 giây, bỏ 2 người là thua</option><option value="2">Ác mộng: 12 ga, 1,7 giây, bỏ 1 người là thua</option></select></label><label><span id="lm">Bản đồ</span> <select id="mp"><option value="-1">Đi qua cả 6</option><option value="-2">Ngẫu nhiên mỗi ga</option><option value="0">Sảnh đêm mưa</option><option value="1">Bệnh viện</option><option value="2">Chung cư cũ</option><option value="3">Trường học</option><option value="4">Ga tàu</option><option value="5">Ga đồng quê</option></select></label><button id="s">Lên tàu</button></div></div>
+<div id="b"><button id="y">1 Đóng cửa</button><button id="h">2 Nín thở</button><button id="p">3 Điện thoại</button><button id="e">4 Đèn đêm</button><button id="z">5 Zoom</button><button id="l">6 Trái</button><button id="r">7 Phải</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const T=THREE,$=s=>document.querySelector(s),R=Math.random,E=Math.exp,W=$('#w');
+const ren=new T.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,1.5));ren.shadowMap.enabled=true;W.prepend(ren.domElement);
+const S=new T.Scene();S.background=new T.Color('#010201');S.fog=new T.Fog('#010201',4,13);
+const cam=new T.PerspectiveCamera(62,1,.05,40);cam.position.set(0,1.55,2.4);cam.rotation.order='YXZ';S.add(cam);
+const amb=new T.AmbientLight('#8a8f8a',.5);S.add(amb);
+const torch=new T.SpotLight('#ffeecf',.9,12,.6,.6,1);torch.position.set(.25,-.2,0);torch.target.position.set(0,0,-3);torch.castShadow=true;torch.shadow.bias=-.002;cam.add(torch,torch.target);
+const lamp=new T.PointLight('#cfe8c0',.7,7);lamp.position.set(0,2.5,.8);S.add(lamp);
+const out=new T.PointLight('#8aa0b8',.6,5);out.position.set(.8,2.3,-1.6);S.add(out);
+function tex(base,spot,r=1){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,256,256);
+for(let i=0;i<2500;i++){x.fillStyle=R()<.12?spot:'#000';x.globalAlpha=R()*.35;const s=R()*R()*16;x.fillRect(R()*256,R()*256,s,s*(1+R()*4))}
+const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(r,r);return t}
+const M=(color,o)=>new T.MeshStandardMaterial(Object.assign({color,roughness:.75},o));
+function add(g,m,x,y,z,p=S){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o}
+const box=(w,h,d,m,x,y,z,p)=>add(new T.BoxGeometry(w,h,d),m,x,y,z,p);
+const cyl=(a,b,h,m,x,y,z,p)=>add(new T.CylinderGeometry(a,b,h,10),m,x,y,z,p);
+function ball(r,m,x,y,z,p,sx=1,sy=1,sz=1){const o=add(new T.SphereGeometry(r,18,12),m,x,y,z,p);o.scale.set(sx,sy,sz);return o}
+const wall=M('#fff',{map:tex('#c4c2b4','#8a8272'),metalness:.2}),floor=M('#fff',{map:tex('#6a6a66','#3c3a34',3)}),dark=M('#16140f',{metalness:.6}),seat=M('#fff',{map:tex('#2f6aa0','#173450',2)}),gold=M('#c4c8cc',{metalness:.8,roughness:.3});
+box(5,.1,8,floor,0,-.05,.5);box(5,.1,5,wall,0,2.85,2);
+const straps=[];
+for(const d of[-1,1]){box(.1,2.85,5,wall,d*2.45,1.42,2.5);box(1.75,2.85,.12,wall,d*1.625,1.42,0);box(.09,2.1,.16,dark,d*.74,1.3,0);
+box(.6,.45,3,seat,d*2.05,.23,1.4);box(.15,.65,3,seat,d*2.33,.82,1.4);
+for(const z of[.35,2])cyl(.028,.028,2.85,gold,d*1.05,1.42,z);
+for(const z of[.6,1.4,2.2]){box(.04,.9,1,M('#030806',{roughness:.1,metalness:.8}),d*2.4,1.75,z*1.3-.4);const g=new T.Group();g.position.set(d*1.5,2.8,z-.2);S.add(g);box(.025,.5,.01,dark,0,-.25,0,g);add(new T.TorusGeometry(.085,.017,8,20),M('#aaa38c'),0,-.58,0,g);straps.push(g)}}
+box(1.5,.55,.12,wall,0,2.58,0);box(1.5,.25,.12,wall,0,.125,0);box(1.5,.07,.16,dark,0,.28,0);box(1.5,.07,.16,dark,0,2.3,0);
+box(7,3.5,.1,M('#fff',{map:tex('#8a8d85','#4a463c',3)}),0,1.5,-3.2);cyl(.13,.13,3,dark,-.9,1.5,-2);box(.5,.08,.08,M('#000',{emissive:'#667788'}),.8,2.3,-2.6);
+function sign(text,w,h,bg,fg,x,y,z,ry=0){const c=document.createElement('canvas');c.width=512;c.height=512*h/w|0;const q=c.getContext('2d');q.fillStyle=bg;q.fillRect(0,0,512,c.height);q.fillStyle=fg;q.textAlign='center';q.textBaseline='middle';const L=text.split('|');L.forEach((s,i)=>{q.font=`bold ${Math.min(c.height/(L.length+.7),800/s.length)}px sans-serif`;q.fillText(s,256,c.height*(i+.5)/L.length,496)});const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),color:'#bbb'}));m.position.set(x,y,z);m.rotation.y=ry;S.add(m);return m}
+sign('CÀ PHÊ SỮA ĐÁ|Tỉnh táo tới ga cuối',.7,.9,'#6b3f22','#ffe9c4',-1.25,1.55,.07);
+sign('TÌM NGƯỜI THÂN|Đi tàu đêm 13/10|Chưa thấy về',.62,.8,'#e8e4d4','#222',1.25,1.55,.07);
+sign('ANH NGỮ BUỔI TỐI',1.1,.35,'#1f6f5a','#fff',-2.38,2.45,1.4,Math.PI/2);
+sign('NHƯỜNG GHẾ CHO NGƯỜI GIÀ',1.1,.35,'#1d4e9e','#fff',2.38,2.45,1.4,-Math.PI/2);
+box(.7,1.7,.5,M('#b3202a'),1.5,.85,-2.6);sign('NƯỚC GIẢI KHÁT',.6,.25,'#fff','#b3202a',1.5,1.55,-2.33);
+box(1.2,.08,.35,M('#7a5530'),-1.3,.5,-2.7);box(1.2,.4,.06,M('#7a5530'),-1.3,.8,-2.9);cyl(.18,.15,.6,M('#2f6b3a'),.55,.3,-2.6);
+box(.3,.35,.22,M('#c4472d'),-2,.63,1.1);cyl(.045,.035,.14,M('#e8e0d0'),-1.85,.53,1.6);box(.4,.01,.3,M('#cfcabb'),1.2,.01,1.1);
+const STA=new T.Group();S.children.filter(o=>o.isMesh&&o.position.z<-1).forEach(o=>STA.add(o));S.add(STA);
+STA.position.z=-3.5;
+const HALL=new T.Group();S.add(HALL);for(const d of[-1,1])box(.1,2.85,7,wall,d*2.55,1.42,-3.55,HALL);box(5.2,.1,6.6,wall,0,2.9,-3.8,HALL);
+box(5.2,.1,4.6,floor,0,-.055,-5.7);
+const far=new T.PointLight('#8aa0b8',.8,6);far.position.set(.6,2.4,-4.8);S.add(far);
+const leafM=M('#8d969c',{metalness:.55,roughness:.35}),glass=new T.MeshBasicMaterial({color:'#8fb4c4',transparent:true,opacity:.07,depthWrite:false}),stripe=M('#e8b81a',{emissive:'#5a4200'});
+const leaves=[-1,1].map(d=>{const g=new T.Group();g.position.set(d*.365,0,0);S.add(g);
+for(const y of[.37,1.02,2.22])box(.73,y==1.02?.06:.11,.035,leafM,0,y,0,g);for(const x of[-.335,.335])box(.06,1.96,.035,leafM,x,1.29,0,g);
+for(const x of[-.11,.11])cyl(.008,.008,1.85,leafM,x,1.29,0,g);box(.022,1.96,.045,stripe,-d*.357,1.29,0,g);
+add(new T.PlaneGeometry(.68,1.9),glass,0,1.29,0,g).castShadow=false;return g});
+const sigM=new T.MeshBasicMaterial({color:'#ff2a1a'});for(const d of[-1,1])ball(.045,sigM,d*.86,2.45,.09);
+let open=0,wasOpen=false;
+const EL=new T.Group();S.add(EL);const rust=M('#fff',{map:tex('#636a60','#7a2e08'),metalness:.55,roughness:.5});
+for(const d of[-1,1]){box(.1,2.85,3.2,rust,d*1.36,1.42,1.6,EL);box(.4,2.85,.1,rust,d*1.07,1.42,.1,EL);
+for(let i=0;i<22;i++)add(new T.TorusGeometry(.033,.01,5,10),dark,d*.98,.3+i*.1,.18,EL).rotation.y=i%2*1.57;
+for(const y of[.7,2.05])add(new T.TorusGeometry(.11,.032,6,12),rust,d*.98,y,.19,EL);cyl(.025,.025,3,dark,d*1.27,1,1.6,EL).rotation.x=1.57}
+for(let i=0;i<8;i++)box(.02,.07,.07,M('#332a1a',{emissive:i==3?'#ffaa22':'#181208'}),1.3,1.2+(i>>1)*.12,.6+i%2*.12,EL);
+const hand=new T.Group();hand.position.set(.27,-.25,-.55);hand.rotation.set(.1,.18,0);cam.add(hand);
+const flesh=M('#a8765c'),steel=M('#2c3036',{metalness:.8,roughness:.35});
+cyl(.032,.032,.24,steel,0,0,0,hand).rotation.x=1.57;cyl(.035,.052,.07,steel,0,0,-.14,hand).rotation.x=-1.57;
+for(let i=0;i<4;i++)add(new T.TorusGeometry(.041,.014,6,14,4.6),flesh,0,0,-.04+i*.03,hand);
+cyl(.04,.055,.22,flesh,.06,-.09,.09,hand).rotation.set(-.9,0,.6);cyl(.062,.08,.24,M('#1a1e28'),.15,-.2,.22,hand).rotation.set(-.9,0,.6);
+hand.traverse(o=>o.castShadow=false);
+const rg=new T.BufferGeometry(),rp=new Float32Array(1800);for(let i=0;i<600;i++)rp.set([(R()-.5)*3,R()*3,-.2-R()*2.7],i*3);
+rg.setAttribute('position',new T.BufferAttribute(rp,3));const rain=new T.Points(rg,new T.PointsMaterial({color:'#9fb8c8',size:.016}));
+const MAPS=[['Sảnh đêm mưa',1,'#56645c','#030807'],['Bệnh viện bỏ hoang',1,'#9fb5a6','#05130e'],['Chung cư cũ',1,'#b0924e','#140c02'],['Trường học nửa đêm',1,'#76879a','#040a16'],['Ga tàu đêm',0,'','#010201'],['Ga đồng quê sương mù',0,'','#18222a']];
+let MG=new T.Group(),mapNow=-1,MS=-1;
+function build(i){mapNow=i;S.remove(MG);MG=new T.Group();S.add(MG);const[,el,w,f]=MAPS[i];S.background.set(f);S.fog.color.set(f);EL.visible=HALL.visible=!!el;MG.position.z=-3.5;STA.visible=i==4;
+const B=(a,b,c,col,x,y,z,glow)=>box(a,b,c,M(col,glow?{emissive:col}:{}),x,y,z,MG),N=(...a)=>MG.add(sign(...a));
+if(w)box(7,3.5,.1,M('#fff',{map:tex(w,'#3a2008',3)}),0,1.5,-3,MG);
+if(i==0){for(const x of[-1,1.3])B(.25,3,.25,'#39443d',x,1.5,-2);B(.7,.05,.05,'#dfe8f0',.5,2.3,-2.9,1);N('T40 SẢNH ĐÊM MƯA',1,.2,'#cfd6d2','#111',.5,2.05,-2.93);box(3,.01,2.6,M('#0c1214',{metalness:.9,roughness:.08}),0,.006,-1.5,MG);MG.add(rain);rain.position.z=3.5}
+if(i==1){B(.7,.1,1.5,'#c8cec8',-1,.7,-2);B(.6,.65,.05,'#555',-1,.33,-1.5);B(.03,1.8,.03,'#aaa',-.45,.9,-2.2);B(.12,.2,.06,'#7a1010',-.45,1.75,-2.2);N('KHOA CẤP CỨU',1.1,.28,'#0f6b45','#fff',.4,2.15,-2.93)}
+if(i==2){for(const x of[-1.4,.1,1.6])B(.75,2,.06,'#4a2c18',x,1,-2.93);N('404',.25,.14,'#222','#d8c080',.1,1.75,-2.88);B(.5,.5,.3,'#8a1410',-.7,.25,-2.6);for(const x of[-.85,-.55])B(.03,.15,.03,'#ff8820',x,.6,-2.5,1)}
+if(i==3){for(let x=-2;x<-.3;x+=.36)B(.33,1.8,.3,'#3c5a6a',x,.9,-2.8);N('CÒN AI CHƯA VỀ?',1.6,.8,'#14342a','#dde',.75,1.5,-2.93);for(const x of[.6,1.4])B(.6,.06,.4,'#8a6a3a',x,.65,-2.2)}
+if(i==5){ball(.22,M('#dde6f0',{emissive:'#dde6f0'}),-1,2.4,-4,MG);for(let k=0;k<16;k++){const x=(R()-.5)*7,z=-2.5-R()*2.5;cyl(.03,.06,1.4,dark,x,.7,z,MG);add(new T.ConeGeometry(.45,1.5,7),M('#10281c'),x,1.9,z,MG)}N('GA LÀNG CHÀI',1,.24,'#14478a','#fff',.7,1.9,-2.2)}}
+function head(skin){const g=new T.SphereGeometry(.125,64,48,-Math.PI/2),p=g.attributes.position,c=new T.Color(skin),col=[];
+for(let i=0;i<p.count;i++){const x=p.getX(i)/.125,y=p.getY(i)/.125,z=p.getZ(i)/.125,a=Math.abs(x);let d=0,s=1;
+const b=(u,cx,cy,sx,sy)=>E(-(((u-cx)/sx)**2)-(((y-cy)/sy)**2));
+if(z>0){const q=b(a,.36,.12,.18,.13);d=.1*b(a,.36,.32,.25,.08)-.22*q+.2*b(x,0,-.08,.09,.2)+.14*b(x,0,-.2,.13,.08)+.07*b(a,.55,-.14,.18,.12)-.1*b(a,.45,-.45,.16,.18)+.11*b(x,0,-.82,.24,.14);s=1-.5*q-.3*b(x,0,-.48,.22,.05)}
+const k=1-.3*Math.max(0,-y)**2,n=s*(.86+.14*Math.sin(x*13+y*7)*Math.sin(y*19-z*11));
+p.setXYZ(i,x*k*.108,y*.144,(z+d)*.119);col.push(c.r*n,c.g*n,c.b*n)}
+g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.computeVertexNormals();return new T.Mesh(g,M('#fff',{vertexColors:true,roughness:.55}))}
+
+function person(o){const g=new T.Group(),skin=M(o.skin,{roughness:.55}),cloth=M('#fff',{map:tex(o.top,o.stain||o.top)}),hm=M(o.hair,{roughness:.5}),em=M(o.eye,{roughness:.1}),u={arms:[],legs:[],iris:[],eyes:[],em};
+add(new T.LatheGeometry([[0,0],[.17,0],[.145,.2],[.19,.42],[.22,.54],[.06,.63],[0,.63]].map(a=>new T.Vector2(...a)),20),cloth,0,.9,0,g).scale.z=.65;
+if(o.float)cyl(.16,.3,.75,cloth,0,.55,0,g);
+for(const d of[-1,1]){if(!o.float){const q=new T.Group();q.position.set(d*.09,.91,0);g.add(q);u.legs.push(q);const pm=M(o.pants||'#17171d');cyl(.088,.062,.44,pm,0,-.21,0,q);ball(.062,pm,0,-.44,0,q);cyl(.064,.043,.44,pm,0,-.66,0,q);ball(.07,dark,0,-.87,.05,q,.85,.6,1.7)}
+const a=new T.Group();a.position.set(d*.22,1.43,0);a.rotation.z=d*.09;g.add(a);u.arms.push(a);
+ball(.072,cloth,0,-.02,0,a);cyl(.062,.045,o.arm*.52,cloth,0,-o.arm*.26,0,a);ball(.045,cloth,0,-o.arm*.52,0,a);cyl(.045,.03,o.arm*.48,cloth,0,-o.arm*.76,0,a);ball(.04,skin,0,-o.arm-.02,0,a,1,1.4,.6);cyl(.012,.007,.06,skin,-d*.042,-o.arm-.035,.01,a).rotation.z=-d*.6;
+for(let i=-2;i<2;i++)cyl(.01,.003,o.finger,skin,i*.02+.01,-o.arm-.06-o.finger/2,0,a)}
+u.neck=cyl(.042,.055,o.neck+.08,skin,0,1.52+o.neck/2,0,g);
+const h=new T.Group();h.position.y=1.63+o.neck;g.add(h);const f=head(o.skin);f.castShadow=true;h.add(f);
+for(const d of[-1,1]){const e=new T.Group();e.position.set(d*.039,.017,.076);h.add(e);ball(.019,em,0,0,0,e);const i=new T.Group();e.add(i);ball(.009,M('#2d1a0e'),0,0,.014,i);ball(.0045,M('#000',{roughness:.05}),0,0,.02,i);u.eyes.push(e);u.iris.push(i)}
+u.mouth=ball(.03,M('#210505'),0,-.069,.098,h,1.05,.17,.38);
+if(!o.bald){const c=add(new T.SphereGeometry(.136,24,14,0,7,0,1.2),hm,0,.022,-.012,h);c.rotation.x=-.45;c.scale.set(.9,1.1,1)}
+if(o.long)for(let i=0;i<70;i++){const a=(o.float?0:.95)+R()*(o.float?6.28:4.4),l=.25+R()*.3;cyl(.006,.001,l,hm,Math.sin(a)*.12,.08-l/2,Math.cos(a)*.13,h)}
+ball(.15,cloth,0,.93,0,g,1.05,.6,.7);ball(.2,cloth,0,1.4,0,g,1.15,.45,.62);
+for(const d of[-1,1]){ball(.028,skin,d*.11,0,0,h,.45,1,.7);box(.04,.008,.012,hm,d*.042,.05,.105,h).rotation.z=d*.12}
+ball(.022,M('#8a4a44'),0,-.064,.099,h,1.3,.28,.45);
+u.h=h;g.userData=u;return g}
+
+const pick=a=>a[R()*a.length|0];
+function dress(o){const g=person(o),u=g.userData;
+if(o.tie)box(.045,.34,.02,M(o.tie),0,1.3,.14,g);
+if(o.skirt){const l=o.len||.52;cyl(.17,.24,l,M(o.skirt),0,.98-l/2,0,g)}
+if(o.pack){box(.36,.42,.18,M(o.pack),0,1.25,-.2,g);for(const d of[-1,1])box(.04,.42,.02,M(o.pack),d*.13,1.3,.145,g)}
+if(o.bag)box(.24,.2,.1,M(o.bag),.32,.75,.02,g);
+if(o.scarf)add(new T.ConeGeometry(.1,.18,3),M(o.scarf),0,1.42,.14,g).rotation.x=Math.PI;
+if(o.glasses)for(const d of[-1,1])add(new T.TorusGeometry(.027,.004,6,18),dark,d*.04,.017,.108,u.h);
+if(o.phones){add(new T.TorusGeometry(.14,.012,6,24,Math.PI),dark,0,.02,0,u.h);for(const d of[-1,1])ball(.04,dark,d*.125,.01,0,u.h,.6,1,1)}
+if(o.hat=='non')add(new T.ConeGeometry(.27,.14,28),M('#d9c58f'),0,.19,0,u.h);
+else if(o.hat)add(new T.SphereGeometry(.145,24,12,0,7,0,1.5),M(o.hat),0,.055,-.005,u.h);
+if(o.cane)cyl(.012,.012,.85,dark,.33,.43,.1,g);
+if(o.mask)u.mask=box(.13,.075,.02,M('#cfe3ea'),0,-.062,.118,u.h);
+if(!o.float){const c=M(o.top,{roughness:.35});for(const d of[-1,1]){box(.055,.2,.012,c,d*.055,1.36,.14,g).rotation.z=d*.4;box(.09,.1,.012,c,d*.09,1.08,.122,g)}}g.scale.setScalar(o.s||1);return g}
+const CV=[['nhân viên văn phòng',{top:'#e8e8ee',pants:'#22262e',tie:'#8a1c22',bag:'#2a1c12'}],
+['chị công sở',{top:'#39445c',skirt:'#20242c',bag:'#7a3a2a',long:1}],
+['nam sinh',{top:'#eef0f2',pants:'#1c2747',pack:'#23395d',s:.94}],
+['nữ sinh áo dài',{top:'#f4f4f2',skirt:'#f4f4f2',len:.72,pants:'#eee',long:1,s:.93}],
+['sinh viên',{top:'#c98a2b',pants:'#3c5a80',pack:'#333',phones:1}],
+['em nhỏ đi học',{top:'#eef0f2',pants:'#1c2747',scarf:'#c81e1e',pack:'#d9628a',s:.7}],
+['bà cụ',{top:'#6b4a6e',hair:'#b9b6b0',hat:'non',s:.89}],
+['ông cụ',{top:'#8a8a72',hair:'#c8c5bd',glasses:1,cane:1,s:.93}],
+['chú công nhân',{top:'#e5701a',pants:'#3a4250',hat:'#e8c21a'}],
+['tài xế xe công nghệ',{top:'#14a050',hat:'#14a050',pack:'#0f7038'}],
+['điều dưỡng',{top:'#bfe0e6',pants:'#bfe0e6',mask:1}],
+['cô đi chợ',{top:'#b0485a',hat:'non',bag:'#5a7a3a'}]];
+const GH=[['Yūrei (Nhật)',{skin:'#e4e2dc',top:'#d8d6cf',long:1,hair:'#030303',float:1},u=>u.fly=.18],
+['Rokurokubi cổ dài (Nhật)',{top:'#5a2438',skirt:'#3a1424',len:.9,long:1},u=>u.anim=t=>{const e=Math.min(.45,t*.09);u.neck.scale.y=1+e/.08;u.neck.position.y=1.52+e/2;u.h.position.y=1.63+e;u.h.rotation.z=Math.sin(t)*.35}],
+['Noppera-bō không mặt (Nhật)',{top:'#23262e',tie:'#555',bag:'#222'},(u,g,o)=>ball(.128,M(o.skin),0,0,.004,u.h,.9,1.15,1.02)],
+['Kuchisake-onna miệng rách (Nhật)',{top:'#b09a72',skirt:'#6a5a40',long:1,mask:1},u=>u.anim=t=>{if(t>3){u.mask.visible=false;u.mouth.scale.set(3,.3,.38)}}],
+['Krasue đầu bay (Thái Lan)',{long:1,hair:'#050303',eye:'#e8d060'},(u,g)=>{g.children.forEach(c=>c.visible=c===u.h);u.h.position.y=1.5;u.fly=.05;const m=M('#8a1010',{emissive:'#500000'});for(let i=0;i<14;i++){const l=.2+R()*.45;cyl(.009,.002,l,m,(R()-.5)*.12,-.12-l/2,(R()-.5)*.08,u.h)}ball(.045,m,0,-.2,0,u.h)}],
+['Pret quỷ đói (Thái Lan)',{skin:'#6f6a55',top:'#4a4433',arm:.95,finger:.2,bald:1,eye:'#200'},(u,g)=>{g.scale.set(.72,1.3,.72);u.mouth.scale.set(.3,.5,.38)}],
+['Mae Nak tay dài (Thái Lan)',{top:'#5d6b3a',skirt:'#3d2a4a',len:.85,long:1,hair:'#050505'},u=>u.anim=t=>u.arms[1].scale.y=1+Math.min(1.3,t*.3)],
+['Bloody Mary (Mỹ)',{skin:'#d6d0c8',top:'#d9d4ca',stain:'#8a0505',skirt:'#cfc9bd',len:.95,long:1,hair:'#2a0d05',eye:'#100'}],
+['kỵ sĩ không đầu (Mỹ)',{top:'#15151c',skirt:'#15151c',len:.8},u=>{u.neck.visible=false;u.h.position.set(.27,.9,.17)}],
+['ma da (Việt Nam)',{skin:'#6f8a7c',top:'#2a4038',long:1,hair:'#020605'},(u,g)=>{ball(.45,M('#0a2a26',{roughness:.05,metalness:.6}),0,.01,0,g,1,.03,1);u.h.rotation.x=.3}]];
+function horror(g){const u=g.userData,wound=M('#4a0c08',{roughness:.2}),tooth=M('#c4b070',{roughness:.3});
+u.mouth.scale.set(1.1,Math.max(.7,u.mouth.scale.y),.45);const hh=.022*u.mouth.scale.y,y=u.mouth.position.y;
+for(let i=-3;i<4;i++)for(const d of[1,-1]){const c=add(new T.ConeGeometry(.0042,.014+R()*.008,4),tooth,i*.0075,y+d*hh*(1-i*i*.05),.113,u.h);if(d>0)c.rotation.x=Math.PI}
+for(let i=0;i<10;i++){const a=(R()<.5?-1:1)*(.35+R()*.6);ball(.005+R()*.01,wound,Math.sin(a)*.1,(R()-.5)*.2,Math.cos(a)*.108,u.h,1,2.5,.3)}
+for(let i=0;i<9;i++)ball(.015+R()*.03,wound,(R()-.5)*.26,.95+R()*.5,.125,g,1,1.8,.12)}
+GH.push(['thây ma đêm mưa',{skin:'#9c8174',top:'#5c4c30',pants:'#2e2a20',stain:'#3d0a04',hair:'#1c1108',eye:'#fff'},(u,g)=>{u.mouth.scale.y=1.4;u.mouth.position.y=-.078;u.h.rotation.z=.4;g.rotation.x=.06;u.iris.forEach(i=>i.scale.setScalar(.45));horror(g)}]);
+const wrap=g=>{const b=new T.Group();[...g.children].forEach(c=>b.add(c));g.add(b);return b};
+const lit=c=>new T.MeshBasicMaterial({color:c}),eyeAt=(p,r,x,y,z)=>{ball(r,lit('#e8e4d0'),x,y,z,p);ball(r*.42,lit('#100000'),x,y,z+r*.85,p)};
+const NEW=GH.length;
+GH.push(['người nhện bò',{skin:'#8f8a7e',top:'#26221d',pants:'#171410',bald:1,arm:.8,finger:.16,eye:'#fff'},(u,g)=>{const b=wrap(g),m=M('#6f6a60'),L=[];
+b.rotation.x=1.4;b.position.set(0,.55,-.75);u.h.rotation.x=-1.4;
+for(const d of[-1,1])for(const z of[-.45,.1]){const l=new T.Group();l.position.set(d*.15,.6,z);g.add(l);cyl(.04,.03,.55,m,d*.22,.14,0,l).rotation.z=-d*1;cyl(.03,.008,.95,m,d*.55,-.18,0,l).rotation.z=d*.35;L.push(l)}
+u.post=t=>{L.forEach((l,i)=>l.rotation.x=Math.sin(t*16+i*2)*.45);u.h.rotation.z=Math.sin(t*5)>.6?1.5:0}}],
+['quỷ sáu tay',{skin:'#7d5a52',top:'#1c0d0d',pants:'#120808',arm:.85,finger:.2,bald:1,eye:'#ff2200'},(u,g)=>{const m=M('#7d5a52'),X=[];
+for(const y of[1.25,1.05])for(const d of[-1,1]){const a=new T.Group();a.position.set(d*.17,y,-.03);g.add(a);cyl(.035,.025,.5,m,d*.22,.05,0,a).rotation.z=d*1.35;cyl(.025,.008,.55,m,d*.58,-.18,0,a).rotation.z=d*.4;X.push(a)}
+g.scale.setScalar(1.08);horror(g);u.post=t=>X.forEach((a,i)=>a.rotation.z=Math.sin(t*9+i*1.7)*.35)}],
+['mặt tách đôi',{skin:'#c9a89a',top:'#3a3f46',pants:'#20242a',tie:'#5a0c0c'},(u,g,o)=>{u.h.children.forEach(c=>c.visible=false);
+ball(.085,M('#3c0303',{roughness:.2}),0,0,0,u.h,1,1.45,.9);for(let i=0;i<9;i++)for(const d of[-1,1])add(new T.ConeGeometry(.008,.04,4),M('#d8cc9a'),d*.035,-.1+i*.025,.075,u.h).rotation.z=d*1.57;
+const F=[-1,1].map(d=>{const f=new T.Group();u.h.add(f);ball(.12,M(o.skin),0,0,0,f,.5,1.2,1);eyeAt(f,.022,0,.02,.11);return f});
+const open=x=>F.forEach((f,i)=>{const d=i?1:-1;f.position.x=d*(.052+x*.11);f.rotation.z=-d*x*.7});open(0);
+u.post=t=>open(Math.max(0,Math.min(1,(t-3)/3))*(1+Math.sin(t*25)*.08))}],
+['kẻ trăm mắt',{skin:'#5b5560',top:'#08060a',skirt:'#08060a',len:.9,bald:1,eye:'#fff'},(u,g)=>{const E2=[];
+for(let i=0;i<16;i++){const e=new T.Group();e.position.set((R()-.5)*.3,.45+R()*.95,.16);g.add(e);eyeAt(e,.018+R()*.022,0,0,0);E2.push(e)}
+for(let i=0;i<9;i++){const e=new T.Group();e.position.set((R()-.5)*.17,(R()-.5)*.21,.11);u.h.add(e);eyeAt(e,.012+R()*.012,0,0,0);E2.push(e)}
+u.post=t=>E2.forEach((e,i)=>e.scale.y=Math.sin(t*4+i*2.3)>.9?.1:1)}],
+['bóng cười',{arm:.95,finger:.24,bald:1},(u,g)=>{const k0=lit('#000');g.traverse(c=>{if(c.isMesh)c.material=k0});
+for(const d of[-1,1])ball(.022,lit('#fff'),d*.045,.025,.118,u.h,1.3,.7,.5);
+const grin=add(new T.TorusGeometry(.065,.012,6,20,Math.PI),lit('#fff'),0,-.02,.115,u.h);grin.rotation.z=Math.PI;
+g.scale.set(.85,1.22,.85);u.post=(t,k)=>{if(st==='walk')g.position.z=FAR+(-.42-FAR)*Math.floor(k*5)/5;u.h.rotation.z=Math.floor(t*3)%2?.5:-.5}}],
+['cô dâu treo ngược',{skin:'#d9d6d2',top:'#e6e2da',skirt:'#e6e2da',len:.92,long:1,hair:'#050303',eye:'#300'},(u,g)=>{const b=wrap(g);b.rotation.z=Math.PI;b.position.y=2.9;
+const hm=M('#050303');for(let i=0;i<60;i++){const a=R()*6.28,l=.35+R()*.45;cyl(.006,.001,l,hm,Math.sin(a)*.11,l/2,Math.cos(a)*.11,u.h)}
+horror(g);u.post=t=>{b.rotation.z=Math.PI+Math.sin(t*2.2)*.12;g.position.y=0}}]);
+function make(k){const c=k>=0?GH[k]:pick(k==-2?CV.filter(x=>x[1].s!=.7):CV),o=Object.assign({skin:pick(['#c4937a','#b07e5f','#d5a990']),top:'#555',hair:pick(['#140c08','#2a1a10','#0a0808']),neck:0,arm:.55,finger:.055,eye:'#d9d2cc'},c[1]),g=dress(o);g.userData.name=c[0];if(c[2])c[2](g.userData,g,o);if([6,7,9].includes(k))horror(g);return g}
+
+const corpse=make(-1);corpse.position.set(2.05,-.42,1);corpse.rotation.set(0,-1.2,.2);corpse.userData.h.rotation.set(.5,0,.6);S.add(corpse);
+const fog=add(new T.CircleGeometry(.085,24),new T.MeshBasicMaterial({color:'#cfdadc',transparent:true,opacity:0,depthWrite:false}),0,1.53,.07);fog.castShadow=false;
+
+const TX={"title":["TOA CUỐI","LAST CAR","末班车厢","終車両","마지막 칸"],"intro":["Cửa thang máy mở sẵn. Nhìn kỹ ai đang đi tới: người thật thì để họ vào, ma thì bấm 1 đóng cửa. Tới cửa là họ xông vào luôn, không đóng kịp nữa; đóng cửa thì họ sẽ lao tới đạp cửa. Có con giả người: nó không chớp mắt, không phả hơi trắng, hay gõ 2 hoặc 4 tiếng (người gõ 3), và mắt trắng dã dưới đèn đêm. Kéo màn hình để nhìn quanh. Khi nó bò vào toa, giữ Nín thở lúc nó ở sát bạn, nó đi xa thì thả ra để thở.","The elevator door starts open. Watch who is coming: let real people in, press 1 to shut out ghosts. Once they reach the doorway they rush in and it is too late; shut the door and they will charge and kick it. Beware the mimic: it never blinks, breathes no white mist, may knock 2 or 4 times (people knock 3), and its eyes go white under night vision. Drag to look around. When something crawls into the car, hold your breath while it is close and release when it moves away.","电梯门一开始是开着的。看清走来的是谁：真人就让他进来，是鬼就按1关门。他们一到门口就直接冲进来，来不及关了；关上门，他们会冲过来踹门。小心假人：它不眨眼，呼不出白气，可能敲2下或4下（真人敲3下），夜视下眼睛全白。拖动屏幕环顾四周。有东西爬进车厢时，它靠近就屏住呼吸，走远就松开换气。","エレベーターの扉は開いています。近づく者をよく見て、人間は入れ、幽霊なら1で閉めましょう。扉に着くとそのまま飛び込んできて、もう閉められません。閉めると突進して扉を蹴ります。偽者に注意：まばたきをせず、白い息を吐かず、ノックが2回か4回のことがあり（人は3回）、暗視では目が真っ白です。画面をドラッグして見回せます。何かが這い込んできたら、近い間は息を止め、離れたら離して呼吸してください。","엘리베이터 문은 열려 있습니다. 다가오는 것을 잘 보세요. 사람은 들이고 귀신이면 1을 눌러 닫으세요. 문 앞에 오면 그대로 들이닥쳐 더는 닫을 수 없고, 문을 닫으면 달려와 문을 걷어찹니다. 가짜 인간 주의: 눈을 깜빡이지 않고, 흰 입김이 없고, 2번이나 4번 노크할 때가 있으며(사람은 3번), 야간 투시로 보면 눈이 하얗습니다. 화면을 끌어 둘러보세요. 무언가 기어들어 오면 가까울 때는 숨을 참고, 멀어지면 놓고 숨을 쉬세요."],"warn":["Bấm phím số ghi trên nút. Có hù dọa và ánh sáng chớp.","Keys match the button numbers. Contains jump scares and flashing lights.","按键对应按钮上的数字。含惊吓和闪光。","ボタンの数字キーで操作。驚かす演出と点滅があります。","버튼의 숫자 키를 누르세요. 깜짝 놀람과 번쩍임이 있습니다."],"ldiff":["Mức độ","Difficulty","难度","難易度","난이도"],"lmap":["Bản đồ","Map","地图","マップ","맵"],"d0":["Dễ: 8 ga, 6 giây, bỏ 4 người là thua","Easy: 8 stops, 6 s, lose after leaving 4","简单：8站，6秒，丢下4人即失败","かんたん：8駅、6秒、4人見捨てで敗北","쉬움: 8역, 6초, 4명 버리면 패배"],"d1":["Thường: 10 ga, 4 giây, bỏ 2 người là thua","Normal: 10 stops, 4 s, lose after leaving 2","普通：10站，4秒，丢下2人即失败","ふつう：10駅、4秒、2人見捨てで敗北","보통: 10역, 4초, 2명 버리면 패배"],"d2":["Ác mộng: 12 ga, 1,7 giây, bỏ 1 người là thua","Nightmare: 12 stops, 1.7 s, lose after leaving 1","噩梦：12站，1.7秒，丢下1人即失败","悪夢：12駅、1.7秒、1人見捨てで敗北","악몽: 12역, 1.7초, 1명 버리면 패배"],"mall":["Đi qua cả 6","All 6 in order","依次经过全部6张","6つ順番に","6개 순서대로"],"mrand":["Ngẫu nhiên mỗi ga","Random each stop","每站随机","駅ごとにランダム","역마다 랜덤"],"m0":["Sảnh đêm mưa","Rainy lobby","雨夜大厅","雨夜のロビー","비 오는 로비"],"m1":["Bệnh viện bỏ hoang","Abandoned hospital","废弃医院","廃病院","버려진 병원"],"m2":["Chung cư cũ","Old apartments","老公寓","古い団地","낡은 아파트"],"m3":["Trường học nửa đêm","Midnight school","午夜学校","真夜中の学校","한밤의 학교"],"m4":["Ga tàu đêm","Night station","深夜车站","夜の駅","밤의 기차역"],"m5":["Ga đồng quê sương mù","Foggy country station","迷雾乡村车站","霧の田舎駅","안개 낀 시골역"],"start":["Lên tàu","Board","上车","乗車する","탑승"],"again":["Lên tàu lại","Board again","再次上车","もう一度乗る","다시 탑승"],"b1":["1 Đóng cửa","1 Close door","1 关门","1 扉を閉める","1 문 닫기"],"b2":["2 Nín thở","2 Hold breath","2 屏息","2 息を止める","2 숨 참기"],"b3":["3 Điện thoại","3 Phone","3 手机","3 電話","3 전화"],"b4":["4 Đèn đêm","4 Night vision","4 夜视","4 暗視","4 야간 투시"],"b5":["5 Zoom","5 Zoom","5 放大","5 ズーム","5 확대"],"b6":["6 Trái","6 Left","6 向左","6 左","6 왼쪽"],"b7":["7 Phải","7 Right","7 向右","7 右","7 오른쪽"],"p0":["Q Loa hỏi","Q Intercom","Q 对讲","Q 呼びかけ","Q 인터폰"],"p1":["W Đo nhiệt","W Temperature","W 测温","W 体温","W 체온"],"p2":["E Chụp ảnh","E Photo","E 拍照","E 撮影","E 사진"],"p3":["R Sổ tay","R Notes","R 笔记","R メモ","R 수첩"],"phone":["Điện thoại trực đêm","Night shift phone","夜班手机","夜勤用の電話","야간 근무 전화"],"tip":["<b>Người thật:</b> chớp mắt, thở ra hơi trắng, gõ 3 tiếng.<br><b>Giả người:</b> không chớp, không thở, có khi gõ 2 hoặc 4, bật 4 thấy mắt trắng.<br><b>Ma:</b> không chân, cổ dài ra, không mặt, chỉ có đầu, cao bất thường, tay dài ra, ôm đầu, đồ dính máu, da xanh đứng trên vũng nước. Khẩu trang: chờ vài giây.<br><b>Loài mới:</b> bò bằng tứ chi, nhiều tay, mặt tách đôi, đầy mắt, bóng đen giật cục, treo ngược.","<b>People:</b> blink, breathe white mist, knock 3 times.<br><b>Mimic:</b> no blink, no breath, may knock 2 or 4, white eyes under night vision (4).<br><b>Ghosts:</b> no legs, stretching neck, no face, head only, unnaturally tall, growing arm, holding own head, bloody clothes, green skin on a puddle. Face mask: wait a few seconds.<br><b>New:</b> crawling on all fours, too many arms, split face, covered in eyes, jerking shadow, hanging upside down.","<b>真人：</b>眨眼，呼出白气，敲3下。<br><b>假人：</b>不眨眼，不呼吸，可能敲2或4下，夜视(4)下眼睛全白。<br><b>鬼：</b>没有脚、脖子变长、没有脸、只有头、异常高、手臂变长、抱着自己的头、衣服带血、绿皮肤站在水洼上。戴口罩的：多等几秒。<br><b>新品种：</b>四肢爬行、很多手、脸裂成两半、满身眼睛、一顿一顿的黑影、倒挂。","<b>人間：</b>まばたき、白い息、ノック3回。<br><b>偽者：</b>まばたきも呼吸もなし、ノックが2回か4回のことも、暗視(4)で目が白い。<br><b>幽霊：</b>足がない、首が伸びる、顔がない、頭だけ、異常に背が高い、腕が伸びる、自分の頭を抱える、血の服、緑の肌で水たまりに立つ。マスク姿は数秒待つ。<br><b>新種：</b>四つん這い、腕が多い、顔が割れる、目だらけ、カクカク動く影、逆さ吊り。","<b>사람:</b> 눈 깜빡임, 흰 입김, 노크 3번.<br><b>가짜:</b> 깜빡임·호흡 없음, 노크가 2번이나 4번일 수 있음, 야간 투시(4)에서 흰 눈.<br><b>귀신:</b> 다리 없음, 늘어나는 목, 얼굴 없음, 머리만 있음, 비정상적으로 큼, 늘어나는 팔, 자기 머리를 듦, 피 묻은 옷, 물웅덩이 위 녹색 피부. 마스크: 몇 초 기다리기.<br><b>신종:</b> 네발로 기기, 팔이 많음, 갈라진 얼굴, 온몸의 눈, 뚝뚝 끊기며 움직이는 그림자, 거꾸로 매달림."],"walk":["Có ai đó đang đi tới… Bấm 1 nếu muốn đóng cửa","Someone is coming… Press 1 to close the door","有人走过来了…按1可关门","誰かが来る… 閉めるなら1","누군가 다가온다… 닫으려면 1"],"enter":["Đang bước vào! Bấm 1 để đóng","It is stepping in! Press 1 to close","正在进来！按1关门","入ってくる！1で閉める","들어온다! 1을 눌러 닫기"],"holdonly":["Đang nín thở (chỉ cần khi nó bò vào toa)","Holding breath (only needed when something crawls in)","屏息中（只在有东西爬进来时需要）","息を止めています（這い込んできた時だけ必要）","숨 참는 중 (기어들어 올 때만 필요)"],"near":["NÓ Ở SÁT BẠN! GIỮ NÍN THỞ!","IT IS RIGHT BY YOU! HOLD YOUR BREATH!","它就在你身边！屏住呼吸！","すぐそばにいる！息を止めろ！","바로 옆에 있다! 숨 참아!"],"far":["Nó đang bò trong toa. Nó ở xa, tranh thủ thở.","It is crawling in the car. It is far, breathe now.","它在车厢里爬。它还远，快换气。","車内を這っている。遠いうちに呼吸を。","차 안을 기어다닌다. 멀 때 숨 쉬어."],"gasp":["HỤT HƠI!","OUT OF AIR!","没气了！","息切れ！","숨이 차!"],"holding":["Đang nín thở","Holding","屏息中","息止め中","참는 중"],"breathing":["Đang thở","Breathing","呼吸中","呼吸中","숨 쉬는 중"],"air":["Hơi còn","Air","剩余气息","残りの息","남은 숨"],"gone":["Tiếng bò xa dần.","The crawling fades away.","爬行声渐渐远去。","這う音が遠ざかった。","기는 소리가 멀어진다."],"depart":["Tàu rời bến. Đừng tin khuôn mặt.","The train departs. Don't trust faces.","列车出发了。别相信脸。","列車が出る。顔を信じるな。","열차가 출발한다. 얼굴을 믿지 마."],"right":["Đúng rồi. Đó là {0}.","Correct. That was {0}.","判断正确。那是{0}。","正解。あれは{0}。","정답. 그건 {0}."],"intime":["Đóng kịp! Đó là {0}.","Closed in time! That was {0}.","及时关上了！那是{0}。","間に合った！あれは{0}。","제때 닫았다! 그건 {0}."],"shut":["Bạn đóng cửa trước mặt {0}.","You shut the door on {0}.","你把{0}关在了门外。","{0}の前で扉を閉めた。","{0} 앞에서 문을 닫았다."],"took":["Bạn đã đón {0}.","You let in {0}.","你接上了{0}。","{0}を乗せた。","{0}을(를) 태웠다."],"inside":["Nó đã vào trong khoang.","It got into the car.","它进了车厢。","車内に入られた。","그것이 안으로 들어왔다."],"left":["Bạn bỏ lại {0} người thật.","You left {0} real people behind.","你丢下了{0}个真人。","人間を{0}人見捨てた。","사람 {0}명을 버렸다."],"gasped":["Bạn hụt hơi và thở hắt ra.","You ran out of air and gasped.","你憋不住，喘了出来。","息が続かず吐き出した。","숨이 차서 내뱉고 말았다."],"heard":["Nó nghe thấy bạn thở.","It heard you breathing.","它听见了你的呼吸。","呼吸を聞かれた。","그것이 숨소리를 들었다."],"lasted":["Bạn trụ được {0} ga.","You lasted {0} stops.","你撑过了{0}站。","{0}駅まで生き延びた。","{0}역을 버텼다."],"dead":["BẠN ĐÃ CHẾT","YOU DIED","你死了","あなたは死んだ","당신은 죽었다"],"won":["RA NGOÀI","YOU MADE IT","逃出生天","脱出成功","탈출 성공"],"dawn":["Trời sáng. Bạn còn sống, bỏ lại {0} người.","Dawn. You survived, leaving {0} behind.","天亮了。你活了下来，丢下了{0}人。","夜が明けた。生き延びた。見捨てた人数：{0}。","날이 밝았다. 살아남았고 {0}명을 남겨뒀다."],"sms":["Tin nhắn từ số lạ: ","Text from unknown number: ","陌生号码短信：","知らない番号から：","모르는 번호의 문자: "],"buzz":["Điện thoại rung.","Your phone buzzes.","手机震动了。","電話が震えた。","전화가 울린다."],"nobat":["Không đủ pin.","Not enough battery.","电量不足。","電池が足りない。","배터리 부족."],"nobody":["Ngoài cửa chưa có ai.","No one outside yet.","门外还没有人。","まだ誰もいない。","아직 아무도 없다."],"temp":["Thân nhiệt: ","Body temp: ","体温：","体温：","체온: "],"ph_f":["Ảnh chụp: mắt nó trắng dã.","Photo: its eyes are pure white.","照片：它眼睛全白。","写真：目が真っ白。","사진: 눈이 새하얗다."],"ph_g":["Ảnh chụp: khuôn mặt nhòe đen.","Photo: the face is a black blur.","照片：脸是一团黑影。","写真：顔が黒くにじむ。","사진: 얼굴이 검게 번졌다."],"ph_h":["Ảnh chụp: không có gì lạ.","Photo: nothing unusual.","照片：没有异常。","写真：異常なし。","사진: 이상 없음."],"s0":["Cho tôi đi nhờ với.","Can I ride along?","让我搭一下吧。","乗せてください。","같이 타도 될까요?"],"s1":["Tôi vừa tan ca, mệt quá.","Just off work, so tired.","刚下班，好累。","仕事帰りで疲れました。","방금 퇴근해서 피곤해요."],"s2":["Ngoài này lạnh quá.","It's so cold out here.","外面好冷。","外は寒いです。","밖이 너무 추워요."],"s3":["Nhà tôi ở tầng dưới.","I live downstairs.","我住楼下。","下の階に住んでいます。","아래층에 살아요."],"g0":["Lạnh quá… mở đi…","So cold… open…","好冷…开门…","寒い… 開けて…","추워… 열어…"],"g1":["Mày thấy đầu tao không?","Have you seen my head?","看见我的头了吗？","私の頭を見た？","내 머리 봤어?"],"g2":["Tao đứng đây từ năm ngoái.","I've stood here since last year.","我从去年就站在这儿。","去年からここに立ってる。","작년부터 여기 서 있었어."],"g3":["Hì hì hì…","Hee hee hee…","嘻嘻嘻…","ひひひ…","히히히…"],"x0":["Đừng nhìn lên trần.","Don't look at the ceiling.","别看天花板。","天井を見るな。","천장을 보지 마."],"x1":["Sao hôm qua bạn mở cửa cho tôi?","Why did you let me in yesterday?","昨天你为什么给我开门？","昨日なぜ入れてくれたの？","어제 왜 문 열어줬어?"],"x2":["Tôi đang đứng sau bạn.","I'm standing behind you.","我就站在你身后。","後ろに立ってるよ。","네 뒤에 서 있어."],"fake":["thứ giả người","a mimic","假扮人的东西","人の偽者","가짜 인간"],"abandoned":["Bỏ rơi","Left","丢下","見捨て","버림"],"power":["Điện","Power","电量","電池","전력"],"led":["KHOANG 1 · TẦNG {0}","CAR 1 · FLOOR {0}","1号厢 · {0}层","1号車 · {0}階","1호칸 · {0}층"],"station":["GA {0}","STATION {0}","车站 {0}","駅 {0}","역 {0}"]},NM={"Yūrei (Nhật)":["Yūrei (Japan)","幽灵（日本）","幽霊（日本）","유레이(일본)"],"Rokurokubi cổ dài (Nhật)":["a long-necked Rokurokubi (Japan)","长颈妖（日本）","ろくろ首","로쿠로쿠비(일본)"],"Noppera-bō không mặt (Nhật)":["a faceless Noppera-bō (Japan)","无脸妖（日本）","のっぺらぼう","놋페라보(일본)"],"Kuchisake-onna miệng rách (Nhật)":["the slit-mouthed Kuchisake-onna (Japan)","裂口女（日本）","口裂け女","입 찢어진 여자(일본)"],"Krasue đầu bay (Thái Lan)":["a floating-head Krasue (Thailand)","飞头鬼（泰国）","クラスー（タイ）","끄라스(태국)"],"Pret quỷ đói (Thái Lan)":["a hungry ghost Pret (Thailand)","饿鬼（泰国）","餓鬼プレート（タイ）","아귀 쁘렛(태국)"],"Mae Nak tay dài (Thái Lan)":["long-armed Mae Nak (Thailand)","长臂鬼妻娜娜（泰国）","メーナーク（タイ）","매낙(태국)"],"Bloody Mary (Mỹ)":["Bloody Mary (USA)","血腥玛丽（美国）","ブラッディ・メアリー","블러디 메리(미국)"],"kỵ sĩ không đầu (Mỹ)":["the headless horseman (USA)","无头骑士（美国）","首なし騎士","목 없는 기사(미국)"],"ma da (Việt Nam)":["a Ma da water ghost (Vietnam)","水鬼（越南）","水の霊マーザー（ベトナム）","물귀신 마자(베트남)"],"thây ma đêm mưa":["a rainy-night corpse","雨夜僵尸","雨夜の屍","비 오는 밤의 시체"],"nhân viên văn phòng":["an office worker","上班族","会社員","회사원"],"chị công sở":["an office lady","办公室女士","会社勤めの女性","직장인 여성"],"nam sinh":["a schoolboy","男学生","男子生徒","남학생"],"nữ sinh áo dài":["a schoolgirl in áo dài","穿奥黛的女学生","アオザイの女子生徒","아오자이 여학생"],"sinh viên":["a college student","大学生","大学生","대학생"],"em nhỏ đi học":["a little pupil","小学生","小学生","초등학생"],"bà cụ":["an old woman","老奶奶","おばあさん","할머니"],"ông cụ":["an old man","老爷爷","おじいさん","할아버지"],"chú công nhân":["a workman","工人","作業員","작업자"],"tài xế xe công nghệ":["a ride-hail driver","网约车司机","配車アプリの運転手","호출 기사"],"điều dưỡng":["a nurse","护士","看護師","간호사"],"cô đi chợ":["a market shopper","买菜阿姨","買い物帰りの女性","장 보는 아주머니"],"người nhện bò":["the crawler","爬行人","這う者","기어 다니는 것"],"quỷ sáu tay":["the six-armed one","六臂鬼","六本腕の鬼","육손 귀신"],"mặt tách đôi":["the split face","裂脸怪","割れた顔","갈라진 얼굴"],"kẻ trăm mắt":["the hundred-eyed one","百眼怪","百目","백 개의 눈"],"bóng cười":["the grinning shadow","笑影","笑う影","웃는 그림자"],"cô dâu treo ngược":["the hanging bride","倒挂新娘","逆さの花嫁","거꾸로 매달린 신부"]};
+let lg=0,view=()=>[t_('title'),t_('intro'),t_('start')];
+const t_=(k,a)=>TX[k][lg].replace('{0}',a),nm=n=>lg?NM[n][lg-1]:n;
+function menu(){const[a,b,c]=view();$('h1').textContent=a;$('#m').textContent=b;$('#s').textContent=c}
+function setLang(x){lg=TX.title[x]?x:0;document.documentElement.lang=['vi','en','zh','ja','ko'][lg];$('#lg').value=lg;menu();
+const put=(q,k)=>$(q).textContent=t_(k);put('#wn','warn');put('#ld','ldiff');put('#lm','lmap');
+[...$('#d').options].forEach((o,i)=>o.textContent=t_('d'+i));[...$('#mp').options].forEach(o=>o.textContent=t_(o.value=='-1'?'mall':o.value=='-2'?'mrand':'m'+o.value));
+['y','h','p','e','z','l','r'].forEach((id,i)=>put('#'+id,'b'+(i+1)));document.querySelectorAll('#ph button').forEach((b,i)=>b.textContent=t_('p'+i));put('#scr','phone');$('#tip').innerHTML=t_('tip')}
+const FAR=-6,LV=[[8,6,4,4,.25,1.9],[10,4,2,8,.5,1.4],[12,1.7,1,12,.65,1]];let wasHeld=false,D=LV[1],A,st='menu',n=0,miss=0,bat=100,nv=0,zoom=0,lung=100,hold=0,gasp=0,over=0,t0=0,now=0,last=0,step=0,yaw=0,pitch=0,v,mon,txt='',w0=0,h0=0;
+function snd(f,d,type,vol,f2){if(!A)return;const o=A.createOscillator(),g=A.createGain(),t=A.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(A.destination);o.start();o.stop(t+d)}
+function clear(){if(v)S.remove(v.g);if(mon)S.remove(mon);v=mon=null;fog.material.opacity=0}
+function setNV(x){nv=x;ren.domElement.style.filter=x?'brightness(1.6) sepia(1) hue-rotate(60deg) saturate(3.5)':'none';amb.intensity=x?1.5:.5}
+function show(a,b){st='menu';$('#ph').hidden=true;view=()=>[a(),b(),t_('again')];menu();$('#o').style.display='flex';setNV(0)}
+function die(m){const keep=v&&v.ghost?v.g:null;if(keep)v=null;clear();mon=keep||make(10);S.add(mon);const dm=m;txt=()=>t_(dm[0],dm[1])+' '+t_('lasted',n+'/'+D[0]);st='scare';t0=now;zoom=hold=0;setNV(0);snd(1400,1.2,'sawtooth',.5,80);snd(1530,1.2,'square',.25,60)}
+const ST=['Bến Cũ','Chợ Đêm','Cầu Gỗ','Xóm Mới','Hồ Sen','Cây Đa','Lò Gạch','Đồi Thông','Phố Cổ','Sông Lặng','Ngã Tư','Làng Chài'];let led,plat;
+const PH=$('#ph'),scr=$('#scr');
+const SAY=['s0','s1','s2','s3'],BOO=['g0','g1','g2','g3'],SMS=['x0','x1','x2'];
+function next(){clear();if(n>=D[0])return show(()=>t_('won'),()=>t_('dawn',miss));
+const m=MS===-2?pick([0,1,2,3,4,5].filter(i=>i!==mapNow)):MS<0?(n/2|0)%6:MS;if(m!=mapNow)build(m);
+S.remove(led);led=sign(MAPS[m][1]?t_('led',(D[0]-n)*4):t_('station',ST[n]),1.3,.22,'#050505','#ff9b1a',0,2.57,.17);
+const ghost=R()<.55,k=ghost?(R()<D[4]?-2:R()<.6?NEW+(R()*(GH.length-NEW)|0):R()*NEW|0):-1,g=make(k);g.position.z=FAR;S.add(g);
+v={g,k,ghost,knocks:k==-2&&R()<.7?(R()<.5?2:4):3,done:0,step:0,dk:R()<.3?.25+R()*.4:9,limit:D[1]*(1-n*.015)};st='walk';t0=now}
+const who=()=>v.k==-2?t_('fake'):nm(v.g.userData.name);
+function finish(msg,lost){if(lost){miss++;snd(700,1.4,'sawtooth',.15,110);if(miss>=D[2])return die(['left',miss])}
+n++;bat=Math.min(100,bat+14);zoom=0;t0=now;txt=msg;if(R()<.4){scr.textContent=t_('sms')+t_(pick(SMS));txt+=' '+t_('buzz')}
+if(n%3==0&&n<D[0]){clear();mon=make(6);S.add(mon);mon.rotation.x=1.3;mon.userData.h.rotation.x=-1.2;st='hide';lung=100;over=gasp=step=0;yaw=0}else st='gap'}
+let shake=0;
+function door(){if(st!=='walk'||now-t0<.3)return;v.from=v.g.position.z;v.hit=0;st='slam';t0=now;zoom=0;PH.hidden=true;snd(90,.4,'square',.4,30)}
+function bang(){shake=1;snd(160,.35,'square',.7,30);snd(70,.5,'triangle',.9,25);
+W.animate([{transform:'translate(14px,-9px)',filter:'brightness(2.2)'},{transform:'translate(-11px,7px)'},{transform:'translate(6px,-3px)'},{transform:'none',filter:'none'}],260);
+if(navigator.vibrate)try{navigator.vibrate(90)}catch(_){}}
+function app(a){if(a==3)return scr.innerHTML=$('#tip').innerHTML;if(st!=='walk')return scr.textContent=t_('nobody');const c=[3,12,15][a];if(bat<c)return scr.textContent=t_('nobat');bat-=c;const f=v.k==-2;
+if(a==0){const q=t_(pick(v.ghost&&!f?BOO:SAY));scr.textContent=f?`“${q} ${q}”`:`“${q}”`}
+else if(a==1)scr.textContent=t_('temp')+(f?31+R()*2:v.ghost?3+R()*15:36.1+R()*.9).toFixed(1)+' °C';
+else{W.animate([{filter:'brightness(6)'},{filter:'none'}],400);scr.textContent=t_(f?'ph_f':v.ghost?'ph_g':'ph_h')}}
+function loop(ms){requestAnimationFrame(loop);now=ms/1000;const dt=Math.min(.05,now-last);last=now;const t=now-t0;let msg='',bar=0,look=0;
+if(W.clientWidth!=w0||W.clientHeight!=h0){w0=W.clientWidth;h0=W.clientHeight;ren.setSize(w0,h0);cam.aspect=w0/h0}
+if(nv&&st!=='menu'){bat-=D[3]*dt;if(bat<=0){bat=0;setNV(0)}}
+lamp.intensity=R()<.03?.05:st==='hide'?.15:.7;
+straps.forEach((s,i)=>s.rotation.x=Math.sin(now*1.6+i)*.12);
+if(st==='walk'){const u=v.g.userData,k=Math.min(1,t/v.limit),ph=t*9,fl=u.fly,human=!v.ghost;
+v.g.position.z=FAR+(-.42-FAR)*k;if(u.anim)u.anim(t*10/v.limit);v.g.position.y=fl?fl+Math.sin(now*2)*.06:Math.abs(Math.sin(ph))*.03;
+u.legs.forEach((q,i)=>q.rotation.x=fl?0:Math.sin(ph+i*Math.PI)*.35);u.arms.forEach((a,i)=>a.rotation.x=fl?0:-Math.sin(ph+i*Math.PI)*.2);
+if(v.done<v.knocks&&t>.2+v.done*.3){v.done++;snd(110,.22,'triangle',.9,35)}
+const shut=human&&(t+.6)%1.4<.16;u.eyes.forEach(e=>e.scale.y=shut?.08:1);
+u.em.emissive.set(nv&&v.k==-2?'#fff':'#000');if(v.k==-2){u.iris.forEach(i=>i.visible=!nv);if(k>.4)u.h.rotation.z=Math.min(.2,(k-.4)*.5)}
+fog.material.opacity=human?Math.max(0,Math.sin(t*2.7))*.28:0;fog.position.set(0,u.h.position.y*v.g.scale.y-.1,v.g.position.z+.2);
+if(u.post)u.post(t*10/v.limit,k);
+if(k>v.dk){v.dk=9;v.out=now+.3;snd(2200,.35,'sawtooth',.18,90)}
+msg=t_('walk');bar=1-k;
+if(!fl){const f=Math.floor(ph/Math.PI);if(f>v.step){v.step=f;snd(80,.16,'triangle',.12+k*.45,35)}}
+if(k>=1){u.legs.forEach(q=>q.rotation.x=0);fog.material.opacity=0;st='open';t0=now;zoom=0;PH.hidden=true}
+}else if(st==='slam'){const u=v.g.userData,fl=u.fly,k=Math.min(1,t/.5),stop=fl?-.35:-.8,hits=v.ghost?4:2;
+v.g.position.z=v.from+(stop-v.from)*k*k;v.g.position.y=fl?fl:0;if(u.post)u.post(6+t*4,1);
+const since=t-.5-(v.hit-1)*.28,kick=v.hit&&since<.16;
+u.legs.forEach((q,i)=>q.rotation.x=k<1?Math.sin(t*22+i*Math.PI)*.8:(kick&&i===v.hit%2?-1.25:0));
+u.arms.forEach((a,i)=>a.rotation.x=k<1?-Math.sin(t*22+i*Math.PI)*.7:-1.4+(kick?-.4:.3));
+if(v.ghost){u.mouth.scale.y=1.8;u.em.emissive.set('#aaa')}
+if(k>=1&&v.hit<hits&&t>=.5+v.hit*.28){v.hit++;bang()}
+if(fl&&kick)v.g.position.z+=.18;
+if(t>.5+hits*.28+.25)v.ghost?finish(t_('right',who())):finish(t_('shut',who()),1)
+}else if(st==='open'){const u=v.g.userData,k=Math.min(1,t/(v.ghost?.3:.7));if(u.post)u.post(6+t*4,1);
+v.g.position.z=-.42+k*(v.ghost?1.9:1.3);u.legs.forEach((q,i)=>q.rotation.x=u.fly?0:Math.sin(t*18+i*Math.PI)*.7);
+if(v.ghost){u.arms.forEach(a=>a.rotation.x=-1.4*k);u.mouth.scale.y=1.8;u.em.emissive.set('#aaa');if(k>=1)die(['inside'])}else if(k>=1)finish(t_('took',nm(u.name)))
+}else if(st==='gap'){if(t>.7)clear();else if(v){v.g.position.z+=(Math.min(-.42,v.g.position.z)-v.g.position.z)*.25}msg=txt;if(t>2.2)next()
+}else if(st==='hide'){const p=Math.max(E(-(((t-3)/2)**2)),E(-(((t-8.5)/1.6)**2))),on=hold&&!gasp;
+mon.position.set(t<5.7?(t-3)*.9:(8.5-t),.3,-1+p*1.45);mon.userData.arms.forEach((a,i)=>a.rotation.x=-1.3+Math.sin(t*7+i*3)*.6);
+step-=dt;if(step<0){step=1-p*.65;snd(70,.25,'square',p*.5,28)}
+lung=Math.max(0,Math.min(100,lung+(on?-14:35)*dt));bar=lung/100;msg=t_(p>.5?'near':'far')+' | '+t_(gasp?'gasp':on?'holding':'breathing')+` | ${t_('air')} ${lung|0}%`;
+if(on&&!lung){gasp=1;snd(300,.5,'sawtooth',.3,900);if(p>.5)die(['gasped'])}
+if(lung>35)gasp=0;
+if(!on&&p>.7&&st==='hide'){over+=dt;if(over>.45)die(['heard'])}
+if(t>11&&st==='hide'){st='gap';t0=now;txt=t_('gone')}
+}else if(st==='scare'){const u=mon.userData;mon.rotation.set(0,0,0);u.h.rotation.x=0;
+const hp=new T.Vector3();mon.position.set(0,0,0);mon.updateMatrixWorld(true);u.h.getWorldPosition(hp);
+mon.position.set((R()-.5)*.06-hp.x,1.55-hp.y+(R()-.5)*.06,cam.position.z-Math.max(.38,1.4-t*4)-hp.z);u.mouth.scale.set(1.5,2.4,.5);u.arms.forEach(a=>a.rotation.x=-1.5);
+if(t>1.2){show(()=>t_('dead'),txt);clear()}}
+{const off=st==='walk'&&v.out>now;torch.intensity=off?0:.9;far.intensity=off?0:.8;if(off)lamp.intensity=0}
+if(zoom&&st==='walk'){const p=new T.Vector3();v.g.userData.h.getWorldPosition(p);cam.lookAt(p);look=1}
+if(!look)cam.rotation.set((st==='scare'?0:st==='hide'?pitch-.3:pitch)+Math.sin(now*2.3)*.006,(st==='scare'?0:yaw)+Math.sin(now*1.7)*.008,0);
+cam.fov+=((look?15:62)-cam.fov)*.18;cam.updateProjectionMatrix();
+const isOpen=st==='walk'||st==='open';
+if(isOpen!==wasOpen){wasOpen=isOpen;if(st!=='scare'&&st!=='menu'){if(isOpen){snd(988,.5,'sine',.3,980);snd(160,.7,'sawtooth',.25,320)}else{snd(330,.55,'sawtooth',.22,150);setTimeout(()=>snd(520,.3,'square',.35,90),480)}}}
+open=Math.max(0,Math.min(1,open+(isOpen?dt/.65:-dt/(st==='slam'?.2:.65))));shake=Math.max(0,shake-dt*5);const slide=open*open*(3-2*open);
+leaves.forEach((g,i)=>{g.position.x=(i?1:-1)*(.365+slide*.74);g.position.z=shake*(.07+R()*.02)});sigM.color.set(isOpen?'#2aff5a':'#ff2a1a');
+if(mapNow==0){for(let i=1;i<1800;i+=3){rp[i]-=dt*5;if(rp[i]<0)rp[i]+=3}rg.attributes.position.needsUpdate=true}
+const held=!!(hold&&!gasp&&st!=='menu'&&st!=='scare');$('#br').classList.toggle('on',held);$('#h').classList.toggle('on',held);
+if(held!==wasHeld){wasHeld=held;snd(held?500:220,.3,'sine',.15,held?120:420)}
+const bpm=st==='open'||st==='slam'?168:st==='hide'?150-lung*.5|0:st==='walk'?75+(1-bar)*65|0:80;
+let pts='';for(let i=0;i<=50;i++){const f=(now*bpm/60+i/17)%1;pts+=i*2+','+(f<.06?2:f<.12?18:11)+' '}
+$('#hud').innerHTML=st==='menu'||mapNow<0?'':`<span>T${(D[0]-n)*4} | ${t_('m'+mapNow)}<br>${t_('abandoned')} ${miss}/${D[2]}</span><span style="text-align:right">BPM ${bpm}<br><svg width="100" height="20"><polyline points="${pts}" fill="none" stroke="#8f9"/></svg><br>${t_('power')} ${bat|0}%</span>`;
+if(held&&st!=='hide'&&!msg)msg=t_('holdonly');
+$('#msg').textContent=msg;$('#bar').style.width=Math.max(0,bar)*100+'%';
+ren.render(S,cam)}
+$('#s').onclick=()=>{D=LV[$('#d').value];MS=+$('#mp').value;mapNow=-1;scr.textContent=t_('phone');const AC=window.AudioContext||window.webkitAudioContext;if(!A&&AC){A=new AC;for(const f of[43,46.5]){const o=A.createOscillator(),g=A.createGain();o.frequency.value=f;g.gain.value=.11;o.connect(g).connect(A.destination);o.start()}}if(A)A.resume();clear();n=miss=zoom=hold=yaw=pitch=0;bat=100;$('#o').style.display='none';txt=t_('depart');st='gap';t0=now};
+const night=()=>{if(st!=='menu'&&(nv||bat>0)){setNV(!nv);snd(1800,.12,'sine',.1,2600)}};
+$('#y').onclick=door;$('#z').onclick=()=>zoom=!zoom;$('#e').onclick=night;
+const hb=$('#h');hb.onpointerdown=e=>{hb.setPointerCapture(e.pointerId);hold=1};hb.onpointerup=hb.onpointercancel=()=>hold=0;hb.oncontextmenu=e=>e.preventDefault();
+let px=null,py;const cv=ren.domElement;
+cv.onpointerdown=e=>{px=e.clientX;py=e.clientY;cv.setPointerCapture(e.pointerId)};cv.onpointerup=cv.onpointercancel=()=>px=null;
+cv.onpointermove=e=>{if(px===null)return;yaw=Math.max(-1.2,Math.min(1.2,yaw+(e.clientX-px)*.005));pitch=Math.max(-.6,Math.min(.5,pitch+(e.clientY-py)*.004));px=e.clientX;py=e.clientY};
+const turn=d=>{yaw=Math.max(-1.2,Math.min(1.2,yaw+d));zoom=0},phone=()=>{if(st!=='menu')$('#ph').hidden=!$('#ph').hidden};
+$('#p').onclick=phone;$('#l').onclick=()=>turn(.6);$('#r').onclick=()=>turn(-.6);$('#ph').onclick=e=>{const a=e.target.dataset.a;if(a)app(+a)};
+const acts={1:door,3:phone,4:night,5:()=>zoom=!zoom,6:()=>turn(.6),7:()=>turn(-.6),q:()=>app(0),w:()=>app(1),e:()=>app(2),r:()=>app(3)};
+onkeydown=e=>{if(st==='menu')return;if(e.key==='2'||e.code==='Space'){e.preventDefault();hold=1}const f=acts[e.key.toLowerCase()];if(!e.repeat&&f)f()};
+onblur=()=>hold=0;
+onkeyup=e=>{if(e.key==='2'||e.code==='Space'){e.preventDefault();hold=0}};
+build(0);mapNow=-1;
+$('#lg').onchange=e=>{setLang(+e.target.value);try{localStorage.setItem('toacuoi-lang',lg)}catch(_){}};
+{let x=0;try{x=+localStorage.getItem('toacuoi-lang')||0}catch(_){}setLang(x)}
+const nc=document.createElement('canvas');nc.width=nc.height=128;const nx=nc.getContext('2d');for(let i=0;i<5000;i++){nx.fillStyle=R()<.5?'#ffffff14':'#00000040';nx.fillRect(R()*128,R()*128,1,1)}
+$('#g').style.backgroundImage=`url(${nc.toDataURL()})`;setInterval(()=>$('#g').style.backgroundPosition=`${R()*128|0}px ${R()*128|0}px`,80);
+requestAnimationFrame(loop);
+</script></body></html>
